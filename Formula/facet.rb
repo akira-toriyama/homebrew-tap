@@ -12,18 +12,42 @@ class Facet < Formula
 
   # swift-tools-version 6.0 requires a Swift 6 toolchain. Builds with
   # the Xcode CLT swift just as well as a full Xcode.app — no full
-  # IDE required at install time. macOS 13 (Ventura) is the floor.
-  depends_on macos: :ventura
+  # IDE required at install time. macOS 26 (Tahoe) is the floor:
+  # facet's Package.swift declares `platforms: [.macOS("26.0")]`.
+  depends_on macos: :tahoe
 
   def install
-    # No external SwiftPM deps; --disable-sandbox lets swiftpm write
-    # its cache under brew's restricted home.
+    # SwiftPM resolves sill + swift-toml-edit (and their transitive
+    # packages) from GitHub; --disable-sandbox lets swiftpm fetch and
+    # write its cache under brew's restricted home.
     system "swift", "build", "--disable-sandbox", "-c", "release"
 
     app = prefix/"Facet.app"
     (app/"Contents/MacOS").mkpath
+    (app/"Contents/Resources").mkpath
     cp "Info.plist", app/"Contents/Info.plist"
     cp ".build/release/facet", app/"Contents/MacOS/facet"
+
+    # SwiftPM resource bundles (sill_ThemeKit.bundle: sill's vendored
+    # SVG icons). Without it the first glyph lookup (e.g. a tree
+    # badge) ends in the fatalError of SwiftPM's generated
+    # Bundle.module accessor: no path the accessor tries holds the
+    # bundle in an installed keg (the building machine's .build dir,
+    # which some SwiftPM versions also try, is gone after install).
+    # sill checks the sealed Contents/Resources first; the app root is
+    # no option, codesign rejects unsealed contents there. Mirrors
+    # facet's package.sh, and must precede codesign so the seal covers
+    # it.
+    Dir[".build/release/*.bundle"].each { |b| cp_r b, app/"Contents/Resources" }
+
+    # Info.plist's CFBundleIconFile = AppIcon.
+    cp "AppIcon.icns", app/"Contents/Resources/AppIcon.icns" if File.exist?("AppIcon.icns")
+
+    # Stamp the release version, as package.sh does from the git tag: a
+    # tarball has no tag, and the committed Info.plist value is only a
+    # fallback.
+    system "/usr/libexec/PlistBuddy", "-c",
+           "Set :CFBundleShortVersionString #{version}", app/"Contents/Info.plist"
 
     # Ship the signing helper under share/ so users can recover the
     # persistent-TCC path later via `brew reinstall`, without needing
@@ -95,5 +119,6 @@ class Facet < Formula
 
   test do
     assert_path_exists prefix/"Facet.app/Contents/MacOS/facet"
+    assert_path_exists prefix/"Facet.app/Contents/Resources/sill_ThemeKit.bundle"
   end
 end
