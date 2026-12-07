@@ -1,11 +1,8 @@
-# Canonical copy of the Homebrew formula. The live copy lives here in the
-# tap repo at akira-toriyama/homebrew-tap as Formula/chord.rb. On each chord
-# release, bump `url` / `sha256` (or rely on the chord repo's
-# `.github/workflows/update-tap.yml` once that's wired up — see
-# packaging/homebrew/ in the chord repo).
 class Chord < Formula
   desc "Global keyboard + mouse hotkey daemon for macOS"
   homepage "https://github.com/akira-toriyama/chord"
+  # `url` / `sha256` are bumped by the chord repo's
+  # `.github/workflows/update-tap.yml` on every Published release.
   url "https://github.com/akira-toriyama/chord/archive/refs/tags/v3.1.0.tar.gz"
   sha256 "1c8d6c77d4fd7ca8f8e925298ebed1bab6fe1e55c1514b1916f2dbac6f0babc3"
   license "MIT"
@@ -14,11 +11,14 @@ class Chord < Formula
   # Builds with the Swift toolchain from Xcode *or* the Command Line Tools;
   # a full Xcode.app is not required. swift-tools-version 6.0 needs a Swift 6
   # toolchain — older toolchains fail fast with a clear version error.
-  depends_on macos: :ventura
+  # macOS 26 (Tahoe) is the floor: chord's Package.swift declares
+  # `platforms: [.macOS("26.0")]`.
+  depends_on macos: :tahoe
 
   def install
-    # No external SwiftPM deps; --disable-sandbox lets swiftpm write its
-    # cache under brew's restricted home.
+    # SwiftPM resolves sill + swift-toml-edit (and their transitive
+    # packages) from GitHub; --disable-sandbox lets swiftpm fetch and
+    # write its cache under brew's restricted home.
     system "swift", "build", "--disable-sandbox", "-c", "release"
 
     app = prefix/"Chord.app"
@@ -26,8 +26,19 @@ class Chord < Formula
     (app/"Contents/Resources").mkpath
     cp "Info.plist", app/"Contents/Info.plist"
     cp ".build/release/chord", app/"Contents/MacOS/chord"
-    # Bake the icon in if the repo shipped it (assets/icon/chord.icns is
-    # committed; older snapshots without one still install cleanly).
+
+    # SwiftPM resource bundles. The build produces one for each linked
+    # module that carries resources (sill's ThemeKit does) and none
+    # while chord links no such module. A lookup without the bundle
+    # ends in the fatalError of SwiftPM's generated Bundle.module
+    # accessor: no path the accessor tries holds the bundle in an
+    # installed keg. sill checks the sealed Contents/Resources first;
+    # at the app root, codesign rejects the bundle as unsealed
+    # contents. Must precede codesign so the seal covers it.
+    Dir[".build/release/*.bundle"].each { |b| cp_r b, app/"Contents/Resources" }
+
+    # Info.plist's CFBundleIconFile = AppIcon. A tarball that holds no
+    # assets/icon/chord.icns installs Chord.app without an icon.
     icns = "assets/icon/chord.icns"
     cp icns, app/"Contents/Resources/AppIcon.icns" if File.exist?(icns)
 
@@ -46,15 +57,14 @@ class Chord < Formula
     # the persistent `chord-dev` identity here — Homebrew's build
     # sandbox blocks `security` from touching the user's login
     # keychain, so any attempt would fail silently and fall back to
-    # ad-hoc anyway. The user runs `chord --resign` once after
+    # ad-hoc anyway. The user runs `chord daemon --resign` once after
     # install / upgrade to swap in the stable identity (when the
     # binary doubles as a CLI tool with full keychain access via the
     # user's interactive shell, not brew's sandbox).
     system "codesign", "--force", "--sign", "-", app
 
-    # Same binary doubles as the thin CLI client (--reload / --quit /
-    # --pause / --resume / --toggle / --validate / --doctor /
-    # --status / --resign).
+    # Same binary doubles as the thin CLI client (`chord daemon
+    # --reload`, `chord config --validate`, …).
     bin.install_symlink app/"Contents/MacOS/chord" => "chord"
   end
 
@@ -94,11 +104,11 @@ class Chord < Formula
       every upgrade. Run these ONCE on first install:
 
         #{opt_pkgshare}/setup-signing-cert.sh   # creates 'chord-dev' identity
-        chord --resign                            # re-signs Chord.app + restart
+        chord daemon --resign                     # re-signs Chord.app + restart
 
       After every subsequent `brew upgrade chord`, just run:
 
-        chord --resign
+        chord daemon --resign
 
       Verify the persistent identity took:
 
@@ -107,9 +117,9 @@ class Chord < Formula
 
       ── First-run setup ──
 
-      First-run setup:
-        1) Drop the config template (shipped template is all-commented,
-           pick patterns to uncomment):
+        1) Drop the config template (every binding in it is commented
+           out — uncomment the ones you want):
+             mkdir -p ~/.config/chord
              cp #{opt_pkgshare}/config.toml ~/.config/chord/config.toml
              $EDITOR ~/.config/chord/config.toml
         2) Launch the daemon once so macOS shows the AX prompt:
@@ -120,25 +130,31 @@ class Chord < Formula
              brew services start chord
 
       CLI (no daemon needed for these):
-        chord --validate              parse config.toml
-        chord --validate --strict     CI mode — warnings + drops exit 1
-        chord --doctor                report AX / config / daemon liveness
-        chord --help                  all flags
+        chord config --validate            parse config.toml
+        chord config --validate --strict   CI mode — warnings + drops exit 1
+        chord config --doctor              report AX / config / daemon liveness
+        chord --help                       all domains and verbs
 
       Client commands (talk to the running daemon over DNC):
-        chord --reload                re-read config.toml live
-        chord --pause / --resume      suspend / resume all bindings
-        chord --toggle                flip paused ↔ resumed (handy hotkey)
-        chord --status                show last status line
-        chord --quit                  terminate the running daemon
-
+        chord daemon --reload              re-read config.toml live
+        chord daemon --pause               suspend all bindings
+        chord daemon --resume              re-enable bindings
+        chord daemon --toggle              flip paused ↔ resumed (handy hotkey)
+        chord daemon --show                show last status line
+        chord daemon --quit                terminate the running daemon
     EOS
   end
 
   test do
     assert_path_exists prefix/"Chord.app/Contents/MacOS/chord"
-    # --version + --validate touch no event tap / AX — safe in the brew
-    # test sandbox.
+    # --version and `config --validate` touch no event tap / AX — safe
+    # in the brew test sandbox. chord reads
+    # $XDG_CONFIG_HOME/chord/config.toml; the shipped template stands
+    # in for the user's file.
     assert_match "chord", shell_output("#{bin}/chord --version")
+    (testpath/"chord").mkpath
+    cp pkgshare/"config.toml", testpath/"chord/config.toml"
+    ENV["XDG_CONFIG_HOME"] = testpath.to_s
+    system bin/"chord", "config", "--validate"
   end
 end
