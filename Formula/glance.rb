@@ -4,8 +4,8 @@ class Glance < Formula
   # `url` / `sha256` are bumped by the glance repo's
   # `.github/workflows/update-tap.yml` on every published release that
   # is not a prerelease.
-  url "https://github.com/akira-toriyama/glance/archive/refs/tags/v1.0.0.tar.gz"
-  sha256 "4864a08a2d31ad6f7d34066e79056dabf9beb3a48323ad6b369200ca31428f33"
+  url "https://github.com/akira-toriyama/glance/archive/refs/tags/v2.0.0.tar.gz"
+  sha256 "8b7570c80b400517bf1ab346e14ae7c0b9af0de0731cae2d82301dedb04d746d"
   license "MIT"
   head "https://github.com/akira-toriyama/glance.git", branch: "main"
 
