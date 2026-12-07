@@ -1,11 +1,8 @@
 class Halo < Formula
   desc "Neon ring around the active window on macOS — drag-follow + focus flash"
   homepage "https://github.com/akira-toriyama/halo"
-  # `url` / `sha256` are bumped automatically by the halo repo's
-  # `.github/workflows/update-tap.yml` on every Published release. These
-  # placeholders just give the auto-bump's sed something to rewrite; the
-  # first published release fills in the real v1.x.y tag + tarball
-  # sha256. Until then, install from main with `brew install --HEAD halo`.
+  # `url` / `sha256` are bumped by the halo repo's
+  # `.github/workflows/update-tap.yml` on every Published release.
   url "https://github.com/akira-toriyama/halo/archive/refs/tags/v4.1.0.tar.gz"
   sha256 "128dd20fd63c781a09abb7b722805c2cfa44f9597982046f5790c28fb639d3fb"
   license "MIT"
@@ -27,15 +24,28 @@ class Halo < Formula
 
     app = prefix/"Halo.app"
     (app/"Contents/MacOS").mkpath
+    (app/"Contents/Resources").mkpath
     cp "Info.plist", app/"Contents/Info.plist"
     cp ".build/release/halo", app/"Contents/MacOS/halo"
 
-    # Ship the committed icon if present (Info.plist points
-    # CFBundleIconFile = AppIcon at it).
-    if File.exist?("AppIcon.icns")
-      (app/"Contents/Resources").mkpath
-      cp "AppIcon.icns", app/"Contents/Resources/AppIcon.icns"
-    end
+    # SwiftPM resource bundles. The build produces one for each linked
+    # module that carries resources (sill's ThemeKit does) and none
+    # while halo links no such module. A lookup without the bundle
+    # ends in the fatalError of SwiftPM's generated Bundle.module
+    # accessor: no path the accessor tries holds the bundle in an
+    # installed keg. sill checks the sealed Contents/Resources first;
+    # at the app root, codesign rejects the bundle as unsealed
+    # contents. Must precede codesign so the seal covers it.
+    Dir[".build/release/*.bundle"].each { |b| cp_r b, app/"Contents/Resources" }
+
+    # Info.plist's CFBundleIconFile = AppIcon.
+    cp "AppIcon.icns", app/"Contents/Resources/AppIcon.icns" if File.exist?("AppIcon.icns")
+
+    # Stamp the release version, as package.sh does from the git tag: a
+    # tarball has no tag, and the committed Info.plist value is only a
+    # fallback.
+    system "/usr/libexec/PlistBuddy", "-c",
+           "Set :CFBundleShortVersionString #{version}", app/"Contents/Info.plist"
 
     # Ad-hoc signing. The ring is read-only (private SkyLight + a
     # click-through overlay), but focus-shake moves the focused window
