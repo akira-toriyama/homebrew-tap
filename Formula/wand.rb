@@ -11,8 +11,8 @@ class Wand < Formula
   # Reference copy. The REAL sha256 lives only in the tap's Formula/wand.rb
   # (a sha cannot self-reference the tarball that contains it). Per-release
   # steps: packaging/homebrew/README.md.
-  url "https://github.com/akira-toriyama/wand/archive/refs/tags/v10.1.2.tar.gz"
-  sha256 "47647242175e8dd9aef433c2b896e9a0ee49886153f8ba4c2d00c57d29d9193b"
+  url "https://github.com/akira-toriyama/wand/archive/refs/tags/v10.1.3.tar.gz"
+  sha256 "ccab0bbfd4d9d1bb89bbc22f0fe67cf671833579162a6ecac9a207a06155dd64"
   license "MIT"
   head "https://github.com/akira-toriyama/wand.git", branch: "main"
 
