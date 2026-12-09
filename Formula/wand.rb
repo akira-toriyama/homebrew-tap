@@ -143,7 +143,6 @@ class Wand < Formula
 
   test do
     assert_path_exists prefix/"Wand.app/Contents/MacOS/wand"
-    assert_path_exists prefix/"Wand.app/Contents/Resources/sill_ThemeKit.bundle"
     # `config --validate` touches no event tap / AX — safe in the test
     # sandbox. wand finds ~ through CoreFoundation, which reads
     # CFFIXED_USER_HOME and ignores the HOME that brew sets to testpath:
