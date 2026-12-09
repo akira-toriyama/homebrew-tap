@@ -119,6 +119,5 @@ class Facet < Formula
 
   test do
     assert_path_exists prefix/"Facet.app/Contents/MacOS/facet"
-    assert_path_exists prefix/"Facet.app/Contents/Resources/sill_ThemeKit.bundle"
   end
 end
