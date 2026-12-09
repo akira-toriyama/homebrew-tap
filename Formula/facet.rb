@@ -28,18 +28,6 @@ class Facet < Formula
     cp "Info.plist", app/"Contents/Info.plist"
     cp ".build/release/facet", app/"Contents/MacOS/facet"
 
-    # SwiftPM resource bundles (sill_ThemeKit.bundle: sill's vendored
-    # SVG icons). Without it the first glyph lookup (e.g. a tree
-    # badge) ends in the fatalError of SwiftPM's generated
-    # Bundle.module accessor: no path the accessor tries holds the
-    # bundle in an installed keg (the building machine's .build dir,
-    # which some SwiftPM versions also try, is gone after install).
-    # sill checks the sealed Contents/Resources first; the app root is
-    # no option, codesign rejects unsealed contents there. Mirrors
-    # facet's package.sh, and must precede codesign so the seal covers
-    # it.
-    Dir[".build/release/*.bundle"].each { |b| cp_r b, app/"Contents/Resources" }
-
     # Info.plist's CFBundleIconFile = AppIcon.
     cp "AppIcon.icns", app/"Contents/Resources/AppIcon.icns" if File.exist?("AppIcon.icns")
 
