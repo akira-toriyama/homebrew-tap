@@ -28,16 +28,6 @@ class Halo < Formula
     cp "Info.plist", app/"Contents/Info.plist"
     cp ".build/release/halo", app/"Contents/MacOS/halo"
 
-    # SwiftPM resource bundles. The build produces one for each linked
-    # module that carries resources (sill's ThemeKit does) and none
-    # while halo links no such module. A lookup without the bundle
-    # ends in the fatalError of SwiftPM's generated Bundle.module
-    # accessor: no path the accessor tries holds the bundle in an
-    # installed keg. sill checks the sealed Contents/Resources first;
-    # at the app root, codesign rejects the bundle as unsealed
-    # contents. Must precede codesign so the seal covers it.
-    Dir[".build/release/*.bundle"].each { |b| cp_r b, app/"Contents/Resources" }
-
     # Info.plist's CFBundleIconFile = AppIcon.
     cp "AppIcon.icns", app/"Contents/Resources/AppIcon.icns" if File.exist?("AppIcon.icns")
 
