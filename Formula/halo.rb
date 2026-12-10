@@ -3,8 +3,8 @@ class Halo < Formula
   homepage "https://github.com/akira-toriyama/halo"
   # `url` / `sha256` are bumped by the halo repo's
   # `.github/workflows/update-tap.yml` on every Published release.
-  url "https://github.com/akira-toriyama/halo/archive/refs/tags/v4.1.0.tar.gz"
-  sha256 "128dd20fd63c781a09abb7b722805c2cfa44f9597982046f5790c28fb639d3fb"
+  url "https://github.com/akira-toriyama/halo/archive/refs/tags/v4.1.1.tar.gz"
+  sha256 "9c5d942ab7b032f04d9167982b100b3a5de19c83ef03bb67ebdf0c7033b6c6d7"
   license "MIT"
   head "https://github.com/akira-toriyama/halo.git", branch: "main"
 
