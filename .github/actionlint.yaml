@@ -1,0 +1,14 @@
+# actionlint configuration (read by the fleet actionlint gate,
+# akira-toriyama/.github).
+#
+# xcode-27 is a standard GitHub-hosted runner label: actions/runner-images#15397
+# (2026-11-23) announces it, and
+# https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+# lists it with the standard runners for public repositories. actionlint
+# 1.7.12, the hub's pin, does not know it and reports it as an unknown label.
+# Scoped to the one workflow and the exact message; this file goes when
+# actionlint catches up.
+paths:
+  .github/workflows/formula.yml:
+    ignore:
+      - 'label "xcode-27" is unknown'

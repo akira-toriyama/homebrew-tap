@@ -1,0 +1,226 @@
+# Installs, tests and audits every formula a change touches, with the three
+# commands of the tap's hand checks (the table of homebrew-tap#30):
+# `brew install`, `brew test`, `brew audit --strict`. No formula here has a
+# bottle, so `brew install` builds from source, as it does on a user's Mac.
+# `--build-from-source` is left out: with it, brew warns "building from source
+# is not supported!" (check_build_flags in Library/Homebrew/cmd/install.rb,
+# Homebrew 7.0.20; seen in this workflow's first run, 48562677072).
+#
+# Not `brew test-bot`: by default it also bottles each formula and tests the
+# formulae that depend on it (https://docs.brew.sh/Manpage, "test-bot"). This
+# tap ships no bottles, and none of its formulae depends on another.
+#
+# Not a required check: main has no branch protection, and update-tap pushes
+# each release bump straight to main. A red run on main reaches no pull
+# request, so the notify job below keeps an open issue per red formula.
+name: formula
+
+on:
+  pull_request:
+  # update-tap (akira-toriyama/.github) pushes the bump with the tap's deploy
+  # key, and such a push starts workflows: the commit-lint run of the bump
+  # e50d391 (2026-12-10).
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A pull request needs its latest commit tested, and nothing older. A push to
+  # main tests only the formulae that push changed, so no push may cancel the
+  # run of another: on push and dispatch the group is unique to the run.
+  group: formula-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      formulae: ${{ steps.plan.outputs.formulae }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The diff needs both ends of the range.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          range=""
+          case "$EVENT" in
+            pull_request) range="$BASE_SHA...$HEAD_SHA" ;;
+            push)
+              # A push that creates main, or a force push whose old tip this
+              # clone does not hold, leaves no range: every formula is tested.
+              if [[ ! "$BEFORE" =~ ^0+$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+                range="$BEFORE..$AFTER"
+              fi
+              ;;
+          esac
+          # A change to this file tests every formula, so the run that lands a
+          # change to the steps proves them on the whole tap.
+          changed=""
+          [ -n "$range" ] && changed="$(git diff --name-only "$range")"
+          if [ -n "$range" ] && ! grep -qx '.github/workflows/formula.yml' <<<"$changed"; then
+            files="$(git diff --name-only --diff-filter=d "$range" -- 'Formula/*.rb')"
+          else
+            files="$(printf '%s\n' Formula/*.rb)"
+          fi
+          formulae="$(printf '%s\n' "$files" | sed -n 's|^Formula/\(.*\)\.rb$|\1|p' | jq -Rcs 'split("\n") | map(select(length > 0))')"
+          echo "formulae=$formulae" >> "$GITHUB_OUTPUT"
+          echo "Formulae to test: $formulae"
+
+  formula:
+    needs: plan
+    if: needs.plan.outputs.formulae != '[]'
+    name: ${{ matrix.formula }} (${{ matrix.toolchain }})
+    strategy:
+      fail-fast: false
+      matrix:
+        formula: ${{ fromJSON(needs.plan.outputs.formulae) }}
+        # Both ends of the toolchain range, the two that t-50fc chose for the
+        # CI of the app repos: CommandLineTools alone, the toolchain of a Mac
+        # without Xcode, and the latest stable Xcode. CommandLineTools has no
+        # macro plugins (SwiftUIMacros, PreviewsMacros), so code that expands
+        # one builds only with Xcode (sill's build.yml, the step "Build
+        # (CommandLineTools only)").
+        toolchain: [clt, xcode-27]
+        include:
+          - toolchain: clt
+            runner: macos-26
+          - toolchain: xcode-27
+            runner: xcode-27
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      FORMULA: akira-toriyama/tap/${{ matrix.formula }}
+      # The update step below is the one place this job updates Homebrew.
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_ENV_HINTS: "1"
+      HOMEBREW_NO_ANALYTICS: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # System-wide, not DEVELOPER_DIR: brew removes DEVELOPER_DIR from the
+      # build environment (SANITIZED_VARS in Library/Homebrew/extend/ENV/
+      # shared.rb, Homebrew 7.0.20), and the formulae call `swift` by name,
+      # which /usr/bin resolves through the active developer directory.
+      - name: Select CommandLineTools
+        if: matrix.toolchain == 'clt'
+        run: |
+          sudo xcode-select --switch /Library/Developer/CommandLineTools
+          case "$(xcrun --find swift)" in
+            /Library/Developer/CommandLineTools/*) ;;
+            *) echo "::error::swift resolves outside CommandLineTools"; exit 1 ;;
+          esac
+
+      - name: Select the latest stable Xcode
+        if: matrix.toolchain == 'xcode-27'
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Show the toolchain
+        run: |
+          xcode-select --print-path
+          xcrun --find swift
+          swift --version
+
+      # Before the tap exists: `brew update` updates the git checkout of every
+      # tap, and the tap below is this checkout, which must stay at the commit
+      # under test.
+      - name: Update Homebrew
+        run: |
+          brew update
+          brew config
+
+      - name: Tap this checkout
+        run: |
+          tap="$(brew --repository)/Library/Taps/akira-toriyama/homebrew-tap"
+          mkdir -p "${tap%/*}"
+          ln -s "$GITHUB_WORKSPACE" "$tap"
+
+      - name: brew install
+        run: brew install --verbose "$FORMULA"
+
+      - name: brew test
+        run: brew test --verbose "$FORMULA"
+
+      # Runs after a failed install or test too, so that one run reports all
+      # three.
+      - name: brew audit --strict
+        if: ${{ !cancelled() }}
+        run: brew audit --strict "$FORMULA"
+
+  # The pattern of dotfiles' notify-red-main job, with one issue per formula: a
+  # push tests only the formulae it changed, so a green run for one formula
+  # says nothing about another. A run cancelled by hand files nothing. Inside a
+  # run that goes on, every job conclusion but success counts as red: dotfiles
+  # waits out a cancelled job because its concurrency group cancels runs on
+  # main, and the runs on main here share no group.
+  notify:
+    name: notify red main
+    needs: [plan, formula]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Open, comment on or close each red-main issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT: ${{ github.event_name }}
+          PLAN_RESULT: ${{ needs.plan.result }}
+          FORMULAE: ${{ needs.plan.outputs.formulae }}
+        run: |
+          set -euo pipefail
+          verdicts="$(mktemp)"
+          if [ "$PLAN_RESULT" != success ]; then
+            printf '%s\t%s\n' "formula CI red on main" red > "$verdicts"
+          else
+            printf '%s\t%s\n' "formula CI red on main" green > "$verdicts"
+            jobs="$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
+              --jq '.jobs[] | [.name, (.conclusion // "")] | @tsv')"
+            for f in $(jq -r '.[]' <<<"$FORMULAE"); do
+              # The matrix names each job "<formula> (<toolchain>)".
+              conclusions="$(awk -F '\t' -v p="$f (" 'index($1, p) == 1 { print $2 }' <<<"$jobs" | sort -u)"
+              verdict=red
+              [ "$conclusions" = success ] && verdict=green
+              printf '%s\t%s\n' "formula red on main: $f" "$verdict" >> "$verdicts"
+            done
+          fi
+          while IFS=$'\t' read -r title verdict; do
+            echo "$verdict: $title"
+            num="$(gh issue list --repo "$REPO" --state open --limit 100 --json number,title \
+              | jq -r --arg t "$title" 'first(.[] | select(.title == $t) | .number) // empty')"
+            if [ "$verdict" = red ]; then
+              body="\`$EVENT\` run failed: $RUN_URL"
+              if [ -n "$num" ]; then
+                gh issue comment "$num" --repo "$REPO" --body "$body"
+              else
+                gh issue create --repo "$REPO" --title "$title" --body "$body"
+              fi
+            elif [ -n "$num" ]; then
+              gh issue close "$num" --repo "$REPO" --comment "Green again: \`$EVENT\` run $RUN_URL"
+            fi
+          done < "$verdicts"
