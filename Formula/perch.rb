@@ -26,16 +26,6 @@ class Perch < Formula
     cp "Info.plist", app/"Contents/Info.plist"
     cp ".build/release/perch", app/"Contents/MacOS/perch"
 
-    # SwiftPM resource bundles. The build produces one for each linked
-    # module that carries resources (sill's ThemeKit does) and none
-    # while perch links no such module. A lookup without the bundle
-    # ends in the fatalError of SwiftPM's generated Bundle.module
-    # accessor: no path the accessor tries holds the bundle in an
-    # installed keg. sill checks the sealed Contents/Resources first;
-    # at the app root, codesign rejects the bundle as unsealed
-    # contents. Must precede codesign so the seal covers it.
-    Dir[".build/release/*.bundle"].each { |b| cp_r b, app/"Contents/Resources" }
-
     # Info.plist's CFBundleIconFile = Perch.
     cp "assets/Perch.icns", app/"Contents/Resources/Perch.icns" if File.exist?("assets/Perch.icns")
 
