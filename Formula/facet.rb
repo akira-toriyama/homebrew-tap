@@ -106,6 +106,11 @@ class Facet < Formula
   end
 
   test do
-    assert_path_exists prefix/"Facet.app/Contents/MacOS/facet"
+    # facet --version prints the version that Facet.app's Info.plist holds.
+    # Started through the bin/facet symlink, facet does not find the bundle
+    # and prints "facet (development build)" (measured on facet v8.0.0,
+    # 2026-12-09), so the test starts the binary inside Facet.app.
+    assert_match version.to_s, shell_output("#{prefix}/Facet.app/Contents/MacOS/facet --version")
+    assert_match "USAGE", shell_output("#{bin}/facet --help")
   end
 end

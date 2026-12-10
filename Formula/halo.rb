@@ -71,6 +71,9 @@ class Halo < Formula
   end
 
   test do
-    assert_path_exists prefix/"Halo.app/Contents/MacOS/halo"
+    # halo has no --version and no link under bin/. --emit-schema prints the
+    # JSON Schema of config.toml and exits before halo starts the agent.
+    assert_match "json-schema.org/draft-07/schema",
+                 shell_output("#{prefix}/Halo.app/Contents/MacOS/halo --emit-schema")
   end
 end
