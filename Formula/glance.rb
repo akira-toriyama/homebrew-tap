@@ -24,6 +24,6 @@ class Glance < Formula
 
   test do
     # --version prints the embedded version (matches the formula `version`).
-    assert_match version.to_s, shell_output("#{bin}/glance --version")
+    assert_match "red-probe-string-that-glance-never-prints", shell_output("#{bin}/glance --version")
   end
 end
