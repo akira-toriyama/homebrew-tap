@@ -141,7 +141,7 @@ class Chord < Formula
     # in the brew test sandbox. chord reads
     # $XDG_CONFIG_HOME/chord/config.toml; the shipped template stands
     # in for the user's file.
-    assert_match "chord", shell_output("#{bin}/chord --version")
+    assert_match version.to_s, shell_output("#{bin}/chord --version")
     (testpath/"chord").mkpath
     cp pkgshare/"config.toml", testpath/"chord/config.toml"
     ENV["XDG_CONFIG_HOME"] = testpath.to_s
