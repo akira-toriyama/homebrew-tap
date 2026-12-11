@@ -91,12 +91,10 @@ jobs:
         formula: ${{ fromJSON(needs.plan.outputs.formulae) }}
         # Both ends of the toolchain range, the two that t-50fc chose for the
         # CI of the app repos: CommandLineTools alone, the toolchain of a Mac
-        # without Xcode, and the latest stable Xcode. The Xcode job still
-        # compiles against the SDK of CommandLineTools: both images install
-        # CommandLineTools, and brew then points SDKROOT at its SDK unless the
-        # formula depends on Xcode (MacOS.sdk_locator in
-        # Library/Homebrew/os/mac.rb and the shim
-        # Library/Homebrew/shims/mac/super/bin/swift, Homebrew 7.0.20).
+        # without Xcode, and the latest stable Xcode. CommandLineTools has no
+        # macro plugins (SwiftUIMacros, PreviewsMacros), so code that expands
+        # one builds only with Xcode (sill's build.yml, the step "Build
+        # (CommandLineTools only)").
         toolchain: [clt, xcode-27]
         include:
           - toolchain: clt
