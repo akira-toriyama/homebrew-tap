@@ -1,18 +1,15 @@
-# Canonical copy of the Homebrew formula. The live copy lives in the tap repo
-# at akira-toriyama/homebrew-tap as Formula/wand.rb. Keep this in sync and
-# bump `url` / `sha256` on every release tag (see packaging/homebrew/README.md).
-#
-# The release.yml workflow's `update-tap` job does the bump automatically when
-# a draft release is Published — this file is the manual-edit reference, not
-# what brew actually reads.
+# The source of this formula is packaging/homebrew/wand.rb in
+# akira-toriyama/wand. Edit that file, not Formula/wand.rb in
+# akira-toriyama/homebrew-tap. At every published release of wand, the
+# update-tap workflow copies the file from the release tag over the tap's
+# formula and fills in `url` and `sha256`, which hold placeholders in the
+# source. The workflow refuses to overwrite an edit made in the tap unless the
+# file at the release tag holds the same edit.
 class Wand < Formula
   desc "macOS daemon for cursor-anchored mouse automation — cast + tome"
   homepage "https://github.com/akira-toriyama/wand"
-  # Reference copy. The REAL sha256 lives only in the tap's Formula/wand.rb
-  # (a sha cannot self-reference the tarball that contains it). Per-release
-  # steps: packaging/homebrew/README.md.
-  url "https://github.com/akira-toriyama/wand/archive/refs/tags/v11.0.0.tar.gz"
-  sha256 "5d6bd0543c73f34cca06d3af758205b11421a874c984aef04e8641624dbfc67d"
+  url "https://github.com/akira-toriyama/wand/archive/refs/tags/v11.0.1.tar.gz"
+  sha256 "56370644369a1a3e621ed9063c557b0ef5aa4368a43aaaf56b148d6f6a9abcf7"
   license "MIT"
   head "https://github.com/akira-toriyama/wand.git", branch: "main"
 
