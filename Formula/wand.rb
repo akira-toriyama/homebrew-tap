@@ -8,8 +8,8 @@
 class Wand < Formula
   desc "macOS daemon for cursor-anchored mouse automation — cast + tome"
   homepage "https://github.com/akira-toriyama/wand"
-  url "https://github.com/akira-toriyama/wand/archive/refs/tags/v11.0.1.tar.gz"
-  sha256 "56370644369a1a3e621ed9063c557b0ef5aa4368a43aaaf56b148d6f6a9abcf7"
+  url "https://github.com/akira-toriyama/wand/archive/refs/tags/v12.0.0.tar.gz"
+  sha256 "7b69980a95c37fb1fc3d63557b88efb251ca02d8fe4d37e1febdcc3beccc04d3"
   license "MIT"
   head "https://github.com/akira-toriyama/wand.git", branch: "main"
 
@@ -129,13 +129,18 @@ class Wand < Formula
   end
 
   test do
-    assert_path_exists prefix/"Wand.app/Contents/MacOS/wand"
+    wand = prefix/"Wand.app/Contents/MacOS/wand"
+    assert_path_exists wand
+    # --version prints the CFBundleShortVersionString that install stamps.
+    # The test starts the binary inside Wand.app (as halo's and facet's
+    # formulas do), so it reads that bundle's Info.plist.
+    assert_equal "wand #{version}\n", shell_output("#{wand} --version")
     # `config --validate` touches no event tap / AX — safe in the test
     # sandbox. wand finds ~ through CoreFoundation, which reads
     # CFFIXED_USER_HOME and ignores the HOME that brew sets to testpath:
     # without the override, wand looks in the user's own
     # ~/.config/wand, not in the seeded file. A config file must hold
-    # the [failsafe] block; without it, validation exits 2 by design.
+    # the [failsafe] block; without it, validation exits 1 by design.
     (testpath/".config/wand").mkpath
     (testpath/".config/wand/config.toml").write "[failsafe]\n"
     ENV["CFFIXED_USER_HOME"] = testpath.to_s
