@@ -8,8 +8,8 @@
 class Wand < Formula
   desc "macOS daemon for cursor-anchored mouse automation — cast + tome"
   homepage "https://github.com/akira-toriyama/wand"
-  url "https://github.com/akira-toriyama/wand/archive/refs/tags/v12.0.0.tar.gz"
-  sha256 "7b69980a95c37fb1fc3d63557b88efb251ca02d8fe4d37e1febdcc3beccc04d3"
+  url "https://github.com/akira-toriyama/wand/archive/refs/tags/v12.1.0.tar.gz"
+  sha256 "cdc834d488f5280889277837487b74665a75c4542f275708a8db4a68adefbdb1"
   license "MIT"
   head "https://github.com/akira-toriyama/wand.git", branch: "main"
 
