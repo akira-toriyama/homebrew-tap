@@ -71,13 +71,14 @@ class Halo < Formula
   end
 
   test do
-    # halo has no link under bin/. --help prints the usage and exits before
-    # halo starts the agent, in v4.1.1 and in the next major alike: that
-    # major moves --emit-schema to `halo config --emit-schema` (halo#96),
-    # so this test holds across the release bump. Once the bump lands, it
-    # tests `halo --version` and `halo config --emit-schema` instead.
-    help = shell_output("#{prefix}/Halo.app/Contents/MacOS/halo --help")
-    assert_match "active-window border for macOS", help
-    assert_match "~/.config/halo/config.toml", help
+    # halo has no link under bin/, so the test starts the binary inside
+    # Halo.app. --version prints the CFBundleShortVersionString that install
+    # stamps; `config --emit-schema` prints config.toml's JSON Schema. Both
+    # exit before halo starts the agent: no SkyLight, no Accessibility.
+    halo = prefix/"Halo.app/Contents/MacOS/halo"
+    assert_equal "halo #{version}\n", shell_output("#{halo} --version")
+    schema = shell_output("#{halo} config --emit-schema")
+    assert_match "http://json-schema.org/draft-07/schema#", schema
+    assert_match "\"title\" : \"halo config.toml\"", schema
   end
 end
