@@ -71,9 +71,13 @@ class Halo < Formula
   end
 
   test do
-    # halo has no --version and no link under bin/. --emit-schema prints the
-    # JSON Schema of config.toml and exits before halo starts the agent.
-    assert_match "json-schema.org/draft-07/schema",
-                 shell_output("#{prefix}/Halo.app/Contents/MacOS/halo --emit-schema")
+    # halo has no link under bin/. --help prints the usage and exits before
+    # halo starts the agent, in v4.1.1 and in the next major alike: that
+    # major moves --emit-schema to `halo config --emit-schema` (halo#96),
+    # so this test holds across the release bump. Once the bump lands, it
+    # tests `halo --version` and `halo config --emit-schema` instead.
+    help = shell_output("#{prefix}/Halo.app/Contents/MacOS/halo --help")
+    assert_match "active-window border for macOS", help
+    assert_match "~/.config/halo/config.toml", help
   end
 end
