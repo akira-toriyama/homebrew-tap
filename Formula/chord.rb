@@ -3,8 +3,8 @@ class Chord < Formula
   homepage "https://github.com/akira-toriyama/chord"
   # `url` / `sha256` are bumped by the chord repo's
   # `.github/workflows/update-tap.yml` on every Published release.
-  url "https://github.com/akira-toriyama/chord/archive/refs/tags/v4.0.0.tar.gz"
-  sha256 "04ffc13b495b0ca71a6bc27ce16cb472851e9dc256e268fd6598a1bb468bed63"
+  url "https://github.com/akira-toriyama/chord/archive/refs/tags/v5.0.0.tar.gz"
+  sha256 "41d7b9199f5120bd227ba869d3e7fcc546f44f1d6acf5b2ed3a6502b2a276fbc"
   license "MIT"
   head "https://github.com/akira-toriyama/chord.git", branch: "main"
 
