@@ -5,8 +5,8 @@ class Facet < Formula
   # `.github/workflows/update-tap.yml` on every Published release.
   # Placeholder values here are good for the first run; the first
   # bump rewrites them to the real v1.x.y tag + tarball sha256.
-  url "https://github.com/akira-toriyama/facet/archive/refs/tags/v8.0.0.tar.gz"
-  sha256 "19f4804cab9dc1a54db05cc38d761a8d12ae73d5ec86370c96bcffa6f924f648"
+  url "https://github.com/akira-toriyama/facet/archive/refs/tags/v9.0.0.tar.gz"
+  sha256 "11d67dedc354d13d8531bdbbbccc35121b6c8f5be257439fccd2f53ceca4d9be"
   license "MIT"
   head "https://github.com/akira-toriyama/facet.git", branch: "main"
 
@@ -18,8 +18,8 @@ class Facet < Formula
 
   def install
     # A plist that holds only the version, for the linker to put into the
-    # binary. Started through the bin/facet symlink, facet does not find
-    # Facet.app, and Bundle.main reads this plist.
+    # binary. Bundle.main reads this plist when facet starts through the
+    # bin/facet symlink.
     system "/usr/libexec/PlistBuddy", "-c",
            "Add :CFBundleShortVersionString string #{version}", buildpath/"version.plist"
 
@@ -53,12 +53,12 @@ class Facet < Formula
     # Ad-hoc sign the bundle. The persistent "facet Local Signing"
     # identity is not used here: an install cannot reach the user's login
     # keychain (measured on perch, see Formula/perch.rb). The user runs
-    # `facet --resign` once after install / upgrade to swap in the stable
+    # `facet daemon --resign` once after install / upgrade to swap in the stable
     # identity — same pattern as chord and wand.
     system "codesign", "--force", "--sign", "-", app
 
-    # Same binary doubles as the thin CLI client (--view=* /
-    # --theme / --resign / etc).
+    # Same binary doubles as the thin CLI client (`facet view --open tree`,
+    # `facet daemon --resign`, …).
     bin.install_symlink app/"Contents/MacOS/facet" => "facet"
   end
 
@@ -77,11 +77,11 @@ class Facet < Formula
       install:
 
         #{opt_pkgshare}/setup-signing-cert.sh   # "facet Local Signing"
-        facet --resign                           # re-signs + restart
+        facet daemon --resign                    # re-signs + restart
 
       After every subsequent `brew upgrade facet`, just run:
 
-        facet --resign
+        facet daemon --resign
 
       Verify the persistent identity took:
 
@@ -103,18 +103,20 @@ class Facet < Formula
           https://raw.githubusercontent.com/akira-toriyama/facet/main/config.toml
 
       CLI (no GUI / Accessibility needed):
-        facet --view=tree | --view=grid | --hide=NAME | --toggle=NAME
-        facet --theme="terminal" | "cute" | "system"
-        facet --help
+        facet view --open tree        # or grid, rail
+        facet daemon --theme dracula  # until the next launch
+        facet --help                  # every command
     EOS
   end
 
   test do
-    # Started through the bin/facet symlink, facet prints the version in the
-    # binary's own plist. Started inside Facet.app, it prints the version in
-    # the bundle's Info.plist.
+    # The version comes from Facet.app's Info.plist, which facet finds through
+    # the bin/facet symlink.
     assert_match version.to_s, shell_output("#{bin}/facet --version")
-    assert_match version.to_s, shell_output("#{prefix}/Facet.app/Contents/MacOS/facet --version")
+    # facet --version does not read the plist that install puts into the
+    # binary, so that plist has a check of its own.
+    assert_match "\"CFBundleShortVersionString\" = \"#{version}\";",
+                 shell_output("launchctl plist __TEXT,__info_plist #{bin}/facet")
     assert_match "USAGE", shell_output("#{bin}/facet --help")
   end
 end

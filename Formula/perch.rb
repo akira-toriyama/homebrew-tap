@@ -3,8 +3,8 @@ class Perch < Formula
   homepage "https://github.com/akira-toriyama/perch"
   # `url` / `sha256` are bumped by the perch repo's
   # `.github/workflows/update-tap.yml` on every Published release.
-  url "https://github.com/akira-toriyama/perch/archive/refs/tags/v5.1.0.tar.gz"
-  sha256 "47fa65b1e7f9d95074f8794e2755af6416e3cfb07a1b546c67c1fe62a63f9913"
+  url "https://github.com/akira-toriyama/perch/archive/refs/tags/v5.1.1.tar.gz"
+  sha256 "82bdb090a5ff7c8bff049afbd3f8123a0f9ec4faea82da5116c48920fcdb30a7"
   license "MIT"
   head "https://github.com/akira-toriyama/perch.git", branch: "main"
 
