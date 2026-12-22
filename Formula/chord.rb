@@ -48,7 +48,7 @@ class Chord < Formula
     # Ship the signing script, the default config and the LaunchAgent
     # template under share/, so that users need no clone of the source
     # repo for the persistent identity (the caveats) or auto-start.
-    pkgshare.install "setup-signing-cert.sh"
+    pkgshare.install "setup-signing-cert.sh", "app.vars" # the script reads app.vars beside it
     pkgshare.install "config.toml"
     pkgshare.install(
       "packaging/launchd/com.chord.chord.plist.in" => "launchagent.plist.in",
