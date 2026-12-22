@@ -45,7 +45,7 @@ class Perch < Formula
 
     # Ship the signing script under share/: the user runs it once in a
     # terminal to create the persistent identity (the caveats).
-    pkgshare.install "setup-signing-cert.sh"
+    pkgshare.install "setup-signing-cert.sh", "app.vars" # the script reads app.vars beside it
     chmod 0755, pkgshare/"setup-signing-cert.sh"
 
     # Ad-hoc sign the bundle. An install cannot use the persistent
