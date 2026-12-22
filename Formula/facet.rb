@@ -45,12 +45,12 @@ class Facet < Formula
     # Ad-hoc sign the bundle. The persistent "facet Local Signing"
     # identity is not used here: an install cannot reach the user's login
     # keychain (measured on perch, see Formula/perch.rb). The user runs
-    # `facet --resign` once after install / upgrade to swap in the stable
+    # `facet daemon --resign` once after install / upgrade to swap in the stable
     # identity — same pattern as chord and wand.
     system "codesign", "--force", "--sign", "-", app
 
-    # Same binary doubles as the thin CLI client (--view=* /
-    # --theme / --resign / etc).
+    # Same binary doubles as the thin CLI client (`facet view --open tree`,
+    # `facet daemon --resign`, …).
     bin.install_symlink app/"Contents/MacOS/facet" => "facet"
   end
 
@@ -69,11 +69,11 @@ class Facet < Formula
       install:
 
         #{opt_pkgshare}/setup-signing-cert.sh   # "facet Local Signing"
-        facet --resign                           # re-signs + restart
+        facet daemon --resign                    # re-signs + restart
 
       After every subsequent `brew upgrade facet`, just run:
 
-        facet --resign
+        facet daemon --resign
 
       Verify the persistent identity took:
 
@@ -95,18 +95,16 @@ class Facet < Formula
           https://raw.githubusercontent.com/akira-toriyama/facet/main/config.toml
 
       CLI (no GUI / Accessibility needed):
-        facet --view=tree | --view=grid | --hide=NAME | --toggle=NAME
-        facet --theme="terminal" | "cute" | "system"
-        facet --help
+        facet view --open tree        # or grid, rail
+        facet daemon --theme dracula  # until the next launch
+        facet --help                  # every command
     EOS
   end
 
   test do
-    # facet --version prints the version that Facet.app's Info.plist holds.
-    # Started through the bin/facet symlink, facet does not find the bundle
-    # and prints "facet (development build)" (measured on facet v8.0.0,
-    # 2026-12-09), so the test starts the binary inside Facet.app.
-    assert_match version.to_s, shell_output("#{prefix}/Facet.app/Contents/MacOS/facet --version")
+    # The version comes from Facet.app's Info.plist, which facet finds through
+    # the bin/facet symlink.
+    assert_match version.to_s, shell_output("#{bin}/facet --version")
     assert_match "USAGE", shell_output("#{bin}/facet --help")
   end
 end
