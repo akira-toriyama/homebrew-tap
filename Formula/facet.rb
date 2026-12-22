@@ -5,8 +5,8 @@ class Facet < Formula
   # `.github/workflows/update-tap.yml` on every Published release.
   # Placeholder values here are good for the first run; the first
   # bump rewrites them to the real v1.x.y tag + tarball sha256.
-  url "https://github.com/akira-toriyama/facet/archive/refs/tags/v8.0.0.tar.gz"
-  sha256 "19f4804cab9dc1a54db05cc38d761a8d12ae73d5ec86370c96bcffa6f924f648"
+  url "https://github.com/akira-toriyama/facet/archive/refs/tags/v9.0.0.tar.gz"
+  sha256 "11d67dedc354d13d8531bdbbbccc35121b6c8f5be257439fccd2f53ceca4d9be"
   license "MIT"
   head "https://github.com/akira-toriyama/facet.git", branch: "main"
 
