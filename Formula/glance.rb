@@ -20,6 +20,13 @@ class Glance < Formula
     system "/usr/libexec/PlistBuddy", "-c",
            "Add :CFBundleShortVersionString string #{version}", buildpath/"version.plist"
 
+    # Homebrew sets CC to its compiler shim, which exits 1 when the HOMEBREW_*
+    # variables are missing. SwiftPM 6.4.4 (Xcode 27.3) hands CC to Swift Build,
+    # which runs it without them, so a C source such as swift-cmark's fails to
+    # compile (homebrew-tap#44). With CC unset, SwiftPM uses the clang of the
+    # toolchain that swift comes from.
+    ENV.delete "CC"
+
     # SwiftPM resolves glance's dependencies at build time;
     # --disable-sandbox lets swiftpm write its cache under brew's
     # restricted HOME.
