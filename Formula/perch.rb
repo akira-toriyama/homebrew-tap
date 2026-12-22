@@ -35,48 +35,18 @@ class Perch < Formula
     system "/usr/libexec/PlistBuddy", "-c",
            "Set :CFBundleShortVersionString #{version}", app/"Contents/Info.plist"
 
-    # Ship the signing helper under share/ so users can recover the
-    # persistent-TCC path later via `brew reinstall`, without needing
-    # to clone the source repo.
+    # Ship the signing script under share/: the user runs it once in a
+    # terminal to create the persistent identity (the caveats).
     pkgshare.install "setup-signing-cert.sh"
     chmod 0755, pkgshare/"setup-signing-cert.sh"
 
-    # Hybrid signing (best-effort cert, loud fallback):
-    # 1. Try to set up / reuse a stable per-user self-signed identity in
-    #    the login keychain. When this works, the code-signing leaf hash
-    #    stays constant across reinstalls, so TCC grants (Accessibility)
-    #    persist across `brew upgrade`.
-    # 2. If the script fails — locked login keychain, brew sandbox
-    #    quirks, missing openssl, etc. — fall back to ad-hoc signing
-    #    (always works) and emit a LOUD warning with a copy-pasteable
-    #    recovery path. Without the warning the fallback is silent and
-    #    users only notice when macOS re-prompts on every upgrade.
-    sign_id = "-"
-    if quiet_system "./setup-signing-cert.sh"
-      id_file = ".signing-id"
-      sign_id = File.read(id_file).strip if File.exist?(id_file)
-    end
-    system "codesign", "--force", "--sign", sign_id, app
-
-    if sign_id == "-"
-      opoo <<~EOS
-        Could not set up a stable self-signed identity in the login keychain —
-        signed Perch.app ad-hoc. The app works fine, but every
-        `brew upgrade perch` produces a new code hash, so macOS will
-        re-prompt for Accessibility on every upgrade.
-
-        To make grants persist across upgrades, run once after install:
-          #{opt_pkgshare}/setup-signing-cert.sh
-          brew reinstall perch
-
-        Verify:
-          codesign -dvv #{opt_prefix}/Perch.app
-          # expect: Authority="perch Local Signing"
-      EOS
-    else
-      ohai "Signed Perch.app with stable self-signed identity " \
-           "(\"#{sign_id}\") — TCC grants persist across upgrades."
-    end
+    # Ad-hoc sign the bundle. An install cannot use the persistent
+    # "perch Local Signing" identity: brew's build sandbox denies the
+    # user's login keychain, and HOME is a temporary directory without
+    # one. Measured with Homebrew 7.0.22 on macOS 26.5 (2026-12-22):
+    # setup-signing-cert.sh exits 1 in an install, also with HOME set to the
+    # user's home, and also when the user has already created the identity.
+    system "codesign", "--force", "--sign", "-", app
 
     # Same binary doubles as the thin CLI client (`perch daemon
     # --reload`, `perch config --validate`, …).
@@ -91,7 +61,31 @@ class Perch < Formula
       type the label to click. Native macOS apps only; Chrome / Electron
       are out of scope for the MVP.
 
-      First-run setup:
+      ── One-time signing setup (preserves Accessibility across upgrades) ──
+
+      `brew install`/`brew upgrade perch` cannot reach your login
+      keychain, so it produces an ad-hoc-signed Perch.app — macOS would
+      otherwise re-prompt for Accessibility every upgrade. Run these
+      ONCE on first install, in a terminal (the script asks for your
+      login password once):
+
+        #{opt_pkgshare}/setup-signing-cert.sh   # creates 'perch Local Signing'
+        codesign --force --sign "perch Local Signing" #{opt_prefix}/Perch.app
+
+      After every subsequent `brew upgrade perch`, run the codesign line
+      again and restart perch:
+
+        codesign --force --sign "perch Local Signing" #{opt_prefix}/Perch.app
+        perch daemon --quit
+        open #{opt_prefix}/Perch.app
+
+      Verify the persistent identity took:
+
+        codesign -dvv #{opt_prefix}/Perch.app
+        # expect: Authority=perch Local Signing
+
+      ── First-run setup ──
+
         1) Drop the config template:
              curl --create-dirs -o ~/.config/perch/config.toml \\
                https://raw.githubusercontent.com/akira-toriyama/perch/main/config.toml
@@ -112,14 +106,6 @@ class Perch < Formula
 
       Auto-start on login (optional):
         Add #{opt_prefix}/Perch.app to System Settings → General → Login Items.
-
-      Persistent Accessibility grants across `brew upgrade` need a stable
-      code-signing identity. The install creates one automatically when it
-      can; if the install warned that it signed Perch.app ad-hoc (or
-      `codesign -dvv #{opt_prefix}/Perch.app` shows no Authority line),
-      run once:
-        #{opt_pkgshare}/setup-signing-cert.sh
-        brew reinstall perch
     EOS
   end
 

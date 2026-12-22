@@ -32,10 +32,9 @@ class Chord < Formula
     icns = "assets/icon/chord.icns"
     cp icns, app/"Contents/Resources/AppIcon.icns" if File.exist?(icns)
 
-    # Ship the signing helper + the default config + LaunchAgent template
-    # under share/ so users can recover the persistent-TCC path and the
-    # auto-start workflow later via `brew reinstall`, without needing to
-    # clone the source repo.
+    # Ship the signing script, the default config and the LaunchAgent
+    # template under share/, so that users need no clone of the source
+    # repo for the persistent identity (the caveats) or auto-start.
     pkgshare.install "setup-signing-cert.sh"
     pkgshare.install "config.toml"
     pkgshare.install(
