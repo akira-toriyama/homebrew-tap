@@ -15,10 +15,18 @@ class Perch < Formula
   depends_on macos: :tahoe
 
   def install
+    # A plist that holds only the version, for the linker to put into the
+    # binary. Started through the bin/perch symlink, perch does not find
+    # Perch.app, and Bundle.main reads this plist.
+    system "/usr/libexec/PlistBuddy", "-c",
+           "Add :CFBundleShortVersionString string #{version}", buildpath/"version.plist"
+
     # SwiftPM resolves sill + swift-toml-edit (and their transitive
     # packages) from GitHub; --disable-sandbox lets swiftpm fetch and
     # write its cache under brew's restricted home.
-    system "swift", "build", "--disable-sandbox", "-c", "release"
+    system "swift", "build", "--disable-sandbox", "-c", "release",
+           "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT",
+           "-Xlinker", "__info_plist", "-Xlinker", buildpath/"version.plist"
 
     app = prefix/"Perch.app"
     (app/"Contents/MacOS").mkpath
@@ -110,12 +118,11 @@ class Perch < Formula
   end
 
   test do
-    # --version prints the CFBundleShortVersionString that install stamps
-    # into Perch.app. It reads Bundle.main, which does not find the bundle
-    # when perch starts through the bin/perch symlink (measured on facet,
-    # whose --version reads it the same way), so this check starts the
-    # binary inside Perch.app. Each command in this test exits before perch
+    # Started through the bin/perch symlink, perch prints the version in the
+    # binary's own plist. Started inside Perch.app, it prints the version in
+    # the bundle's Info.plist. Each command in this test exits before perch
     # starts the agent: no AX, no hotkey.
+    assert_equal "perch #{version}\n", shell_output("#{bin}/perch --version")
     perch = prefix/"Perch.app/Contents/MacOS/perch"
     assert_equal "perch #{version}\n", shell_output("#{perch} --version")
     # `config --emit-schema` prints config.toml's JSON Schema.

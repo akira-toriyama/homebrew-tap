@@ -17,10 +17,18 @@ class Facet < Formula
   depends_on macos: :tahoe
 
   def install
+    # A plist that holds only the version, for the linker to put into the
+    # binary. Started through the bin/facet symlink, facet does not find
+    # Facet.app, and Bundle.main reads this plist.
+    system "/usr/libexec/PlistBuddy", "-c",
+           "Add :CFBundleShortVersionString string #{version}", buildpath/"version.plist"
+
     # SwiftPM resolves sill + swift-toml-edit (and their transitive
     # packages) from GitHub; --disable-sandbox lets swiftpm fetch and
     # write its cache under brew's restricted home.
-    system "swift", "build", "--disable-sandbox", "-c", "release"
+    system "swift", "build", "--disable-sandbox", "-c", "release",
+           "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT",
+           "-Xlinker", "__info_plist", "-Xlinker", buildpath/"version.plist"
 
     app = prefix/"Facet.app"
     (app/"Contents/MacOS").mkpath
@@ -102,10 +110,10 @@ class Facet < Formula
   end
 
   test do
-    # facet --version prints the version that Facet.app's Info.plist holds.
-    # Started through the bin/facet symlink, facet does not find the bundle
-    # and prints "facet (development build)" (measured on facet v8.0.0,
-    # 2026-12-09), so the test starts the binary inside Facet.app.
+    # Started through the bin/facet symlink, facet prints the version in the
+    # binary's own plist. Started inside Facet.app, it prints the version in
+    # the bundle's Info.plist.
+    assert_match version.to_s, shell_output("#{bin}/facet --version")
     assert_match version.to_s, shell_output("#{prefix}/Facet.app/Contents/MacOS/facet --version")
     assert_match "USAGE", shell_output("#{bin}/facet --help")
   end

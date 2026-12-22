@@ -17,10 +17,18 @@ class Halo < Formula
   depends_on macos: :tahoe
 
   def install
+    # A plist that holds only the version, for the linker to put into the
+    # binary. Started through a symlink, halo does not find Halo.app, and
+    # Bundle.main reads this plist.
+    system "/usr/libexec/PlistBuddy", "-c",
+           "Add :CFBundleShortVersionString string #{version}", buildpath/"version.plist"
+
     # SwiftPM resolves sill + swift-toml-edit (and their transitive
     # packages) from GitHub; --disable-sandbox lets swiftpm fetch and
     # write its cache under brew's restricted home.
-    system "swift", "build", "--disable-sandbox", "-c", "release"
+    system "swift", "build", "--disable-sandbox", "-c", "release",
+           "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT",
+           "-Xlinker", "__info_plist", "-Xlinker", buildpath/"version.plist"
 
     app = prefix/"Halo.app"
     (app/"Contents/MacOS").mkpath
@@ -71,12 +79,16 @@ class Halo < Formula
   end
 
   test do
-    # halo has no link under bin/, so the test starts the binary inside
-    # Halo.app. --version prints the CFBundleShortVersionString that install
-    # stamps; `config --emit-schema` prints config.toml's JSON Schema. Both
-    # exit before halo starts the agent: no SkyLight, no Accessibility.
+    # Started inside Halo.app, halo prints the version in the bundle's
+    # Info.plist. Started through a symlink, it prints the version in the
+    # binary's own plist; install makes no link under bin/, so the test makes
+    # one. `config --emit-schema` prints config.toml's JSON Schema. Each
+    # command exits before halo starts the agent: no SkyLight, no
+    # Accessibility.
     halo = prefix/"Halo.app/Contents/MacOS/halo"
     assert_equal "halo #{version}\n", shell_output("#{halo} --version")
+    ln_s halo, testpath/"halo"
+    assert_equal "halo #{version}\n", shell_output("#{testpath}/halo --version")
     schema = shell_output("#{halo} config --emit-schema")
     assert_match "http://json-schema.org/draft-07/schema#", schema
     assert_match "\"title\" : \"halo config.toml\"", schema
