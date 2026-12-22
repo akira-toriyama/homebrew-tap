@@ -37,20 +37,16 @@ class Facet < Formula
     system "/usr/libexec/PlistBuddy", "-c",
            "Set :CFBundleShortVersionString #{version}", app/"Contents/Info.plist"
 
-    # Ship the signing helper under share/ so users can recover the
-    # persistent-TCC path later via `brew reinstall`, without needing
-    # the source repo.
+    # Ship the signing script under share/: the user runs it once in a
+    # terminal to create the persistent identity (the caveats).
     pkgshare.install "setup-signing-cert.sh"
     chmod 0755, pkgshare/"setup-signing-cert.sh"
 
-    # Ad-hoc sign the bundle. We intentionally don't try to set up
-    # the persistent "facet Local Signing" identity here —
-    # Homebrew's build sandbox blocks `security` from touching the
-    # user's login keychain, so any attempt would fail silently and
-    # fall back to ad-hoc anyway (verified during chord's 0.3.3
-    # investigation). The user runs `facet --resign` once after
-    # install / upgrade to swap in the stable identity — same
-    # pattern as chord and stroke.
+    # Ad-hoc sign the bundle. The persistent "facet Local Signing"
+    # identity is not used here: an install cannot reach the user's login
+    # keychain (measured on perch, see Formula/perch.rb). The user runs
+    # `facet --resign` once after install / upgrade to swap in the stable
+    # identity — same pattern as chord and wand.
     system "codesign", "--force", "--sign", "-", app
 
     # Same binary doubles as the thin CLI client (--view=* /
