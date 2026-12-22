@@ -15,15 +15,25 @@ class Glance < Formula
   depends_on macos: :tahoe
 
   def install
+    # A plist that holds only the version, for the linker to put into the
+    # binary. glance has no .app, so this is the plist that Bundle.main reads.
+    system "/usr/libexec/PlistBuddy", "-c",
+           "Add :CFBundleShortVersionString string #{version}", buildpath/"version.plist"
+
     # SwiftPM resolves glance's dependencies at build time;
     # --disable-sandbox lets swiftpm write its cache under brew's
     # restricted HOME.
-    system "swift", "build", "--disable-sandbox", "-c", "release"
+    system "swift", "build", "--disable-sandbox", "-c", "release",
+           "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT",
+           "-Xlinker", "__info_plist", "-Xlinker", buildpath/"version.plist"
     bin.install ".build/release/glance"
   end
 
   test do
-    # --version prints the embedded version (matches the formula `version`).
     assert_match version.to_s, shell_output("#{bin}/glance --version")
+    # glance --version prints a constant from glance's source, so the plist
+    # that install puts into the binary has a check of its own.
+    assert_match "\"CFBundleShortVersionString\" = \"#{version}\";",
+                 shell_output("launchctl plist __TEXT,__info_plist #{bin}/glance")
   end
 end

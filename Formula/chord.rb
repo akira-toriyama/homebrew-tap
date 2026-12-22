@@ -16,10 +16,18 @@ class Chord < Formula
   depends_on macos: :tahoe
 
   def install
+    # A plist that holds only the version, for the linker to put into the
+    # binary. Started through the bin/chord symlink, chord does not find
+    # Chord.app, and Bundle.main reads this plist.
+    system "/usr/libexec/PlistBuddy", "-c",
+           "Add :CFBundleShortVersionString string #{version}", buildpath/"version.plist"
+
     # SwiftPM resolves sill + swift-toml-edit (and their transitive
     # packages) from GitHub; --disable-sandbox lets swiftpm fetch and
     # write its cache under brew's restricted home.
-    system "swift", "build", "--disable-sandbox", "-c", "release"
+    system "swift", "build", "--disable-sandbox", "-c", "release",
+           "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT",
+           "-Xlinker", "__info_plist", "-Xlinker", buildpath/"version.plist"
 
     app = prefix/"Chord.app"
     (app/"Contents/MacOS").mkpath
@@ -31,6 +39,11 @@ class Chord < Formula
     # assets/icon/chord.icns installs Chord.app without an icon.
     icns = "assets/icon/chord.icns"
     cp icns, app/"Contents/Resources/AppIcon.icns" if File.exist?(icns)
+
+    # Stamp the release version. The one in the committed Info.plist is
+    # written by hand.
+    system "/usr/libexec/PlistBuddy", "-c",
+           "Set :CFBundleShortVersionString #{version}", app/"Contents/Info.plist"
 
     # Ship the signing script, the default config and the LaunchAgent
     # template under share/, so that users need no clone of the source
@@ -141,6 +154,14 @@ class Chord < Formula
     # $XDG_CONFIG_HOME/chord/config.toml; the shipped template stands
     # in for the user's file.
     assert_match version.to_s, shell_output("#{bin}/chord --version")
+    # chord --version prints a constant from chord's source, so the two
+    # versions that install writes have checks of their own: the plist in the
+    # binary, and Chord.app's Info.plist.
+    assert_match "\"CFBundleShortVersionString\" = \"#{version}\";",
+                 shell_output("launchctl plist __TEXT,__info_plist #{bin}/chord")
+    assert_equal version.to_s,
+                 shell_output("plutil -extract CFBundleShortVersionString raw " \
+                              "#{prefix}/Chord.app/Contents/Info.plist").chomp
     (testpath/"chord").mkpath
     cp pkgshare/"config.toml", testpath/"chord/config.toml"
     ENV["XDG_CONFIG_HOME"] = testpath.to_s
