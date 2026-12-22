@@ -128,10 +128,14 @@ class Perch < Formula
     # into Perch.app. It reads Bundle.main, which does not find the bundle
     # when perch starts through the bin/perch symlink (measured on facet,
     # whose --version reads it the same way), so this check starts the
-    # binary inside Perch.app. Both commands exit before perch starts the
-    # agent: no AX, no hotkey.
+    # binary inside Perch.app. Each command in this test exits before perch
+    # starts the agent: no AX, no hotkey.
     perch = prefix/"Perch.app/Contents/MacOS/perch"
     assert_equal "perch #{version}\n", shell_output("#{perch} --version")
+    # `config --emit-schema` prints config.toml's JSON Schema.
+    schema = shell_output("#{perch} config --emit-schema")
+    assert_match "http://json-schema.org/draft-07/schema#", schema
+    assert_match "\"title\" : \"perch config.toml\"", schema
     # perch finds ~ through CoreFoundation, which reads CFFIXED_USER_HOME
     # and ignores the HOME that brew sets to testpath: without the
     # override, perch validates the user's own ~/.config/perch/config.toml.
