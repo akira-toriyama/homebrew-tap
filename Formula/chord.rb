@@ -1,8 +1,13 @@
+# The source of this formula is packaging/homebrew/chord.rb in
+# akira-toriyama/chord. Edit that file, not Formula/chord.rb in
+# akira-toriyama/homebrew-tap. At every published release of chord, the
+# update-tap workflow copies the file from the release tag over the tap's
+# formula and fills in `url` and `sha256`, which hold placeholders in the
+# source. The workflow refuses to overwrite an edit made in the tap unless the
+# file at the release tag holds the same edit.
 class Chord < Formula
   desc "Global keyboard + mouse hotkey daemon for macOS"
   homepage "https://github.com/akira-toriyama/chord"
-  # `url` / `sha256` are bumped by the chord repo's
-  # `.github/workflows/update-tap.yml` on every Published release.
   url "https://github.com/akira-toriyama/chord/archive/refs/tags/v5.0.0.tar.gz"
   sha256 "41d7b9199f5120bd227ba869d3e7fcc546f44f1d6acf5b2ed3a6502b2a276fbc"
   license "MIT"

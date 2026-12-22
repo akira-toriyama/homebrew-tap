@@ -1,8 +1,13 @@
+# The source of this formula is packaging/homebrew/perch.rb in
+# akira-toriyama/perch. Edit that file, not Formula/perch.rb in
+# akira-toriyama/homebrew-tap. At every published release of perch, the
+# update-tap workflow copies the file from the release tag over the tap's
+# formula and fills in `url` and `sha256`, which hold placeholders in the
+# source. The workflow refuses to overwrite an edit made in the tap unless the
+# file at the release tag holds the same edit.
 class Perch < Formula
   desc "Keyboard-driven UI navigator for macOS — label everything, type to click"
   homepage "https://github.com/akira-toriyama/perch"
-  # `url` / `sha256` are bumped by the perch repo's
-  # `.github/workflows/update-tap.yml` on every Published release.
   url "https://github.com/akira-toriyama/perch/archive/refs/tags/v5.1.3.tar.gz"
   sha256 "fab29cf62996252602ac0f9e66e7fbb63c95f6d9d1f130dadf6337ead37df61d"
   license "MIT"

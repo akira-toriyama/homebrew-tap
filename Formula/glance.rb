@@ -1,9 +1,13 @@
+# The source of this formula is packaging/homebrew/glance.rb in
+# akira-toriyama/glance. Edit that file, not Formula/glance.rb in
+# akira-toriyama/homebrew-tap. At every published release of glance that is
+# not a prerelease, the update-tap workflow copies the file from the release
+# tag over the tap's formula and fills in `url` and `sha256`, which hold
+# placeholders in the source. The workflow refuses to overwrite an edit made
+# in the tap unless the file at the release tag holds the same edit.
 class Glance < Formula
   desc "One-shot CLI that shows stdin in a non-activating macOS popover"
   homepage "https://github.com/akira-toriyama/glance"
-  # `url` / `sha256` are bumped by the glance repo's
-  # `.github/workflows/update-tap.yml` on every published release that
-  # is not a prerelease.
   url "https://github.com/akira-toriyama/glance/archive/refs/tags/v2.0.1.tar.gz"
   sha256 "b24d52fd62fc0ee28cbc211af68c1066442e3695e1823e92f77c0693c8291179"
   license "MIT"
