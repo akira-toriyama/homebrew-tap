@@ -1,8 +1,13 @@
+# The source of this formula is packaging/homebrew/halo.rb in
+# akira-toriyama/halo. Edit that file, not Formula/halo.rb in
+# akira-toriyama/homebrew-tap. At every published release of halo, the
+# update-tap workflow copies the file from the release tag over the tap's
+# formula and fills in `url` and `sha256`, which hold placeholders in the
+# source. The workflow refuses to overwrite an edit made in the tap unless the
+# file at the release tag holds the same edit.
 class Halo < Formula
   desc "Neon ring around the active window on macOS — drag-follow + focus flash"
   homepage "https://github.com/akira-toriyama/halo"
-  # `url` / `sha256` are bumped by the halo repo's
-  # `.github/workflows/update-tap.yml` on every Published release.
   url "https://github.com/akira-toriyama/halo/archive/refs/tags/v5.0.0.tar.gz"
   sha256 "ad059f15073988d44d32fe9fb931e3bac2037a0887d3ac27e46887db64792370"
   license "MIT"

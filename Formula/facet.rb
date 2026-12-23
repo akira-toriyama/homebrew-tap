@@ -1,10 +1,13 @@
+# The source of this formula is packaging/homebrew/facet.rb in
+# akira-toriyama/facet. Edit that file, not Formula/facet.rb in
+# akira-toriyama/homebrew-tap. At every published release of facet, the
+# update-tap workflow copies the file from the release tag over the tap's
+# formula and fills in `url` and `sha256`, which hold placeholders in the
+# source. The workflow refuses to overwrite an edit made in the tap unless the
+# file at the release tag holds the same edit.
 class Facet < Formula
   desc "Workspace + window manager for macOS — tree sidebar & TS3-style grid"
   homepage "https://github.com/akira-toriyama/facet"
-  # `url` / `sha256` are bumped automatically by the facet repo's
-  # `.github/workflows/update-tap.yml` on every Published release.
-  # Placeholder values here are good for the first run; the first
-  # bump rewrites them to the real v1.x.y tag + tarball sha256.
   url "https://github.com/akira-toriyama/facet/archive/refs/tags/v9.0.0.tar.gz"
   sha256 "11d67dedc354d13d8531bdbbbccc35121b6c8f5be257439fccd2f53ceca4d9be"
   license "MIT"

@@ -93,8 +93,8 @@ jobs:
         # CI of the app repos: CommandLineTools alone, the toolchain of a Mac
         # without Xcode, and the latest stable Xcode. CommandLineTools has no
         # macro plugins (SwiftUIMacros, PreviewsMacros), so code that expands
-        # one builds only with Xcode (sill's build.yml, the step "Build
-        # (CommandLineTools only)").
+        # one builds only with Xcode (akira-toriyama/.github, the step "Build
+        # (CommandLineTools only)" of actions/swift-build).
         toolchain: [clt, xcode-27]
         include:
           - toolchain: clt
