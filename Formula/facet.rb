@@ -8,8 +8,8 @@
 class Facet < Formula
   desc "Workspace + window manager for macOS — tree sidebar & TS3-style grid"
   homepage "https://github.com/akira-toriyama/facet"
-  url "https://github.com/akira-toriyama/facet/archive/refs/tags/v9.0.0.tar.gz"
-  sha256 "11d67dedc354d13d8531bdbbbccc35121b6c8f5be257439fccd2f53ceca4d9be"
+  url "https://github.com/akira-toriyama/facet/archive/refs/tags/v9.0.1.tar.gz"
+  sha256 "0a31f5601f1aae4629033e24a4c7a52dbbc29e25e5d5449f143fdd5a9a71be04"
   license "MIT"
   head "https://github.com/akira-toriyama/facet.git", branch: "main"
 
