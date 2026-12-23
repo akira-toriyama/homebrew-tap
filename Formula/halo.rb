@@ -8,8 +8,8 @@
 class Halo < Formula
   desc "Neon ring around the active window on macOS — drag-follow + focus flash"
   homepage "https://github.com/akira-toriyama/halo"
-  url "https://github.com/akira-toriyama/halo/archive/refs/tags/v5.0.0.tar.gz"
-  sha256 "ad059f15073988d44d32fe9fb931e3bac2037a0887d3ac27e46887db64792370"
+  url "https://github.com/akira-toriyama/halo/archive/refs/tags/v5.0.1.tar.gz"
+  sha256 "f52fa36d576ae65a93efa18f59ee48df5641a2fb3d72571c5a5c58bd13158076"
   license "MIT"
   head "https://github.com/akira-toriyama/halo.git", branch: "main"
 
