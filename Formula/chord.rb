@@ -8,8 +8,8 @@
 class Chord < Formula
   desc "Global keyboard + mouse hotkey daemon for macOS"
   homepage "https://github.com/akira-toriyama/chord"
-  url "https://github.com/akira-toriyama/chord/archive/refs/tags/v5.0.0.tar.gz"
-  sha256 "41d7b9199f5120bd227ba869d3e7fcc546f44f1d6acf5b2ed3a6502b2a276fbc"
+  url "https://github.com/akira-toriyama/chord/archive/refs/tags/v5.0.1.tar.gz"
+  sha256 "c3610151dd7dfd8d7b7552d62e4e32c5f53ba09aa5cb5f57421c5909bd058467"
   license "MIT"
   head "https://github.com/akira-toriyama/chord.git", branch: "main"
 
