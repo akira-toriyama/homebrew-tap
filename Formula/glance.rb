@@ -8,8 +8,8 @@
 class Glance < Formula
   desc "One-shot CLI that shows stdin in a non-activating macOS popover"
   homepage "https://github.com/akira-toriyama/glance"
-  url "https://github.com/akira-toriyama/glance/archive/refs/tags/v2.0.1.tar.gz"
-  sha256 "b24d52fd62fc0ee28cbc211af68c1066442e3695e1823e92f77c0693c8291179"
+  url "https://github.com/akira-toriyama/glance/archive/refs/tags/v3.0.0.tar.gz"
+  sha256 "ce3458d08021eceb88656bc02d332a40bc96e038be40eeb30c347e59842e8104"
   license "MIT"
   head "https://github.com/akira-toriyama/glance.git", branch: "main"
 
