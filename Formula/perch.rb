@@ -8,8 +8,8 @@
 class Perch < Formula
   desc "Keyboard-driven UI navigator for macOS — label everything, type to click"
   homepage "https://github.com/akira-toriyama/perch"
-  url "https://github.com/akira-toriyama/perch/archive/refs/tags/v5.1.5.tar.gz"
-  sha256 "06d6832853c08426b498767f93d1e063e9b939d4d0cb7048a82a33ca5a2f8d58"
+  url "https://github.com/akira-toriyama/perch/archive/refs/tags/v6.0.0.tar.gz"
+  sha256 "5e9e7fc6ce2d1546e67f6c2495903f3bf924926925ae88f56c2f977af1db8338"
   license "MIT"
   head "https://github.com/akira-toriyama/perch.git", branch: "main"
 
