@@ -10,9 +10,9 @@
 # formulae that depend on it (https://docs.brew.sh/Manpage, "test-bot"). This
 # tap ships no bottles, and none of its formulae depends on another.
 #
-# Not a required check: each job that tests a formula is named after the formula
-# and its toolchain, so there is no fixed name to require. The protection of
-# main requires `lint / lint`, `review-gate / gate` and
+# Not a required check: a pull request gets only the jobs of the formulae it
+# changes, so no job that tests a formula reports on every pull request. The
+# protection of main requires `lint / lint`, `review-gate / gate` and
 # `repo-policy / repo-policy`. A release pushes its bump straight to main all
 # the same, because `enforce_admins` is false (akira-toriyama/.github,
 # docs/repo-settings.md). GitHub answers such a push with "Bypassed rule
