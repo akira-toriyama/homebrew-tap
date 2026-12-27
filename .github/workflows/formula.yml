@@ -10,9 +10,15 @@
 # formulae that depend on it (https://docs.brew.sh/Manpage, "test-bot"). This
 # tap ships no bottles, and none of its formulae depends on another.
 #
-# Not a required check: main has no branch protection, and update-tap pushes
-# each release bump straight to main. A red run on main reaches no pull
-# request, so the notify job below keeps an open issue per red formula.
+# Not a required check: a pull request gets only the jobs of the formulae it
+# changes, so no job that tests a formula reports on every pull request. The
+# protection of main requires `lint / lint`, `review-gate / gate` and
+# `repo-policy / repo-policy`. A release pushes its bump straight to main all
+# the same, because `enforce_admins` is false (akira-toriyama/.github,
+# docs/repo-settings.md). GitHub answers such a push with "Bypassed rule
+# violations" (halo's update-tap run 51533226093, 2026-12-24). A red run on main
+# reaches no pull request, so the notify job below keeps an open issue per red
+# formula.
 name: formula
 
 on:
