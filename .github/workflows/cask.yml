@@ -151,6 +151,11 @@ jobs:
       - name: brew fetch, every platform
         run: brew fetch --cask --os=all --arch=all "$CASK"
 
+      - name: PROBE brew audit --strict
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: brew audit --cask --strict "$CASK"
+
       - name: brew uninstall
         run: |
           brew uninstall --cask --verbose "$CASK"
