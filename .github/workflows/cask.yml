@@ -74,7 +74,8 @@ jobs:
             # weave cannot be installed: its repository, and with it the
             # download, answers 404 (measured 2026-12-29). It is left out only
             # here; a commit that changes weave.rb still tests it. Delete the
-            # exception together with the cask.
+            # exception together with the cask. If weave returns instead, the
+            # steps below need a case for it: it is a macOS app, with no command.
             files="$(printf '%s\n' Casks/*.rb | grep -vx 'Casks/weave.rb')"
           fi
           casks="$(printf '%s\n' "$files" | sed -n 's|^Casks/\(.*\)\.rb$|\1|p' | jq -Rcs 'split("\n") | map(select(length > 0))')"
