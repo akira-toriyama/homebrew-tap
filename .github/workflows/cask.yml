@@ -126,11 +126,6 @@ jobs:
           mkdir -p "${tap%/*}"
           ln -s "$GITHUB_WORKSPACE" "$tap"
 
-      # The install below checks the sha256 of one archive, the runner's own.
-      # This checks all of them, the Intel Mac's and the Arm Linux's too.
-      - name: brew fetch, every platform
-        run: brew fetch --cask --os=all --arch=all "$CASK"
-
       - name: brew install
         run: brew install --cask --verbose "$CASK"
 
@@ -146,6 +141,15 @@ jobs:
             echo "::error::the cask is $NAME $want, and the command it installs says: $line"
             exit 1
           fi
+
+      # brew install checked the sha256 of one archive, the runner's own. This
+      # checks all of them, the Intel Mac's and the Arm Linux's too. It runs
+      # between install and uninstall because brew refuses to load a cask of a
+      # tap it does not trust: `brew install <user>/<tap>/<name>` trusts the
+      # cask, and `brew uninstall` takes the trust back (Library/Homebrew/cmd,
+      # Homebrew 7.0.15).
+      - name: brew fetch, every platform
+        run: brew fetch --cask --os=all --arch=all "$CASK"
 
       - name: brew uninstall
         run: |
