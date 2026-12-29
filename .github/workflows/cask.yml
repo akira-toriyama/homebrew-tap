@@ -1,0 +1,224 @@
+# Installs every cask a change touches, on macOS and on Linux, runs
+# `<name> --version`, and uninstalls it. The version printed must be the
+# cask's own, so a cask whose url and version disagree fails too.
+#
+# A release of a tool pushes its cask straight to main, and nobody reads the
+# cask in between, so the notify job below keeps an open issue per red cask, as
+# formula.yml does per red formula.
+#
+# No `brew audit`, which formula.yml runs: it fails glyph, because
+# homebrew/core has a formula of that name (run 52480784707).
+#
+# Its own file, not a job of formula.yml: a change to formula.yml builds every
+# formula from source, twice each, and a change to the steps here has no use
+# for that.
+name: cask
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A pull request needs its latest commit tested, and nothing older. A push to
+  # main tests only the casks that push changed, so no push may cancel the run
+  # of another: on push and dispatch the group is unique to the run.
+  group: cask-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      casks: ${{ steps.plan.outputs.casks }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The diff needs both ends of the range.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          range=""
+          case "$EVENT" in
+            pull_request) range="$BASE_SHA...$HEAD_SHA" ;;
+            push)
+              # A push that creates main, or a force push whose old tip this
+              # clone does not hold, leaves no range: every cask is tested.
+              if [[ ! "$BEFORE" =~ ^0+$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+                range="$BEFORE..$AFTER"
+              fi
+              ;;
+          esac
+          # A change to this file tests every cask, so the run that lands a
+          # change to the steps proves them on the whole tap.
+          changed=""
+          [ -n "$range" ] && changed="$(git diff --name-only "$range")"
+          if [ -n "$range" ] && ! grep -qx '.github/workflows/cask.yml' <<<"$changed"; then
+            files="$(git diff --name-only --diff-filter=d "$range" -- 'Casks/*.rb')"
+          else
+            # weave cannot be installed: its repository, and with it the
+            # download, answers 404 (measured 2026-12-29). It is left out only
+            # here; a commit that changes weave.rb still tests it. Delete the
+            # exception together with the cask. If weave returns instead, the
+            # steps below need a case for it: it is a macOS app, with no command.
+            files="$(printf '%s\n' Casks/*.rb | grep -vx 'Casks/weave.rb')"
+          fi
+          casks="$(printf '%s\n' "$files" | sed -n 's|^Casks/\(.*\)\.rb$|\1|p' | jq -Rcs 'split("\n") | map(select(length > 0))')"
+          echo "casks=$casks" >> "$GITHUB_OUTPUT"
+          echo "Casks to test: $casks"
+
+  cask:
+    needs: plan
+    if: needs.plan.outputs.casks != '[]'
+    name: ${{ matrix.cask }} (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        cask: ${{ fromJSON(needs.plan.outputs.casks) }}
+        os: [macos, linux]
+        include:
+          - os: macos
+            runner: macos-26
+          - os: linux
+            runner: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    env:
+      NAME: ${{ matrix.cask }}
+      CASK: akira-toriyama/tap/${{ matrix.cask }}
+      # The update step below is the one place this job updates Homebrew.
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_ENV_HINTS: "1"
+      HOMEBREW_NO_ANALYTICS: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The Ubuntu image holds Homebrew but leaves it off PATH.
+      - name: Put Homebrew on PATH
+        if: matrix.os == 'linux'
+        run: echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
+
+      # Before the tap exists: `brew update` updates the git checkout of every
+      # tap, and the tap below is this checkout, which must stay at the commit
+      # under test.
+      - name: Update Homebrew
+        run: |
+          brew update
+          brew config
+
+      - name: Tap this checkout
+        run: |
+          tap="$(brew --repository)/Library/Taps/akira-toriyama/homebrew-tap"
+          mkdir -p "${tap%/*}"
+          ln -s "$GITHUB_WORKSPACE" "$tap"
+
+      - name: brew install
+        run: brew install --cask --verbose "$CASK"
+
+      - name: The installed command prints the cask's version
+        run: |
+          want="$(brew info --cask --json=v2 "$CASK" | jq -r '.casks[0].version')"
+          line="$("$(brew --prefix)/bin/$NAME" --version)"
+          echo "$line"
+          # "<name> <version> (<commit>, <date>)"; glyph puts a v before the
+          # version.
+          read -r name got _ <<<"$line"
+          if [ "$name" != "$NAME" ] || [ "${got#v}" != "$want" ]; then
+            echo "::error::the cask is $NAME $want, and the command it installs says: $line"
+            exit 1
+          fi
+
+      # brew install checked the sha256 of one archive, the runner's own. This
+      # checks all of them, the Intel Mac's and the Arm Linux's too. It runs
+      # between install and uninstall because brew refuses to load a cask of a
+      # tap it does not trust: `brew install <user>/<tap>/<name>` trusts the
+      # cask, and `brew uninstall` takes the trust back (Library/Homebrew/cmd,
+      # Homebrew 7.0.15).
+      - name: brew fetch, every platform
+        env:
+          # One at a time: the four downloads share one link in brew's cache,
+          # <name>--<version>.tar.gz, and two at once can fail with "File
+          # exists" (run 52480784707).
+          HOMEBREW_DOWNLOAD_CONCURRENCY: "1"
+        run: brew fetch --cask --os=all --arch=all "$CASK"
+
+      - name: brew uninstall
+        run: |
+          brew uninstall --cask --verbose "$CASK"
+          bin="$(brew --prefix)/bin/$NAME"
+          if [ -e "$bin" ] || [ -L "$bin" ]; then
+            echo "::error::brew uninstall left $bin"
+            exit 1
+          fi
+
+  # The notify job of formula.yml, with one issue per cask.
+  notify:
+    name: notify red main
+    needs: [plan, cask]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Open, comment on or close each red-main issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT: ${{ github.event_name }}
+          PLAN_RESULT: ${{ needs.plan.result }}
+          CASKS: ${{ needs.plan.outputs.casks }}
+        run: |
+          set -euo pipefail
+          verdicts="$(mktemp)"
+          if [ "$PLAN_RESULT" != success ]; then
+            printf '%s\t%s\n' "cask CI red on main" red > "$verdicts"
+          else
+            printf '%s\t%s\n' "cask CI red on main" green > "$verdicts"
+            jobs="$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
+              --jq '.jobs[] | [.name, (.conclusion // "")] | @tsv')"
+            for c in $(jq -r '.[]' <<<"$CASKS"); do
+              # The matrix names each job "<cask> (<os>)".
+              conclusions="$(awk -F '\t' -v p="$c (" 'index($1, p) == 1 { print $2 }' <<<"$jobs" | sort -u)"
+              verdict=red
+              [ "$conclusions" = success ] && verdict=green
+              printf '%s\t%s\n' "cask red on main: $c" "$verdict" >> "$verdicts"
+            done
+          fi
+          while IFS=$'\t' read -r title verdict; do
+            echo "$verdict: $title"
+            num="$(gh issue list --repo "$REPO" --state open --limit 100 --json number,title \
+              | jq -r --arg t "$title" 'first(.[] | select(.title == $t) | .number) // empty')"
+            if [ "$verdict" = red ]; then
+              body="\`$EVENT\` run failed: $RUN_URL"
+              if [ -n "$num" ]; then
+                gh issue comment "$num" --repo "$REPO" --body "$body"
+              else
+                gh issue create --repo "$REPO" --title "$title" --body "$body"
+              fi
+            elif [ -n "$num" ]; then
+              gh issue close "$num" --repo "$REPO" --comment "Green again: \`$EVENT\` run $RUN_URL"
+            fi
+          done < "$verdicts"
