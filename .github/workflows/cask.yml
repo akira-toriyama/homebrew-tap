@@ -6,6 +6,9 @@
 # cask in between, so the notify job below keeps an open issue per red cask, as
 # formula.yml does per red formula.
 #
+# No `brew audit`, which formula.yml runs: it fails glyph, because
+# homebrew/core has a formula of that name (run 52480784707).
+#
 # Its own file, not a job of formula.yml: a change to formula.yml builds every
 # formula from source, twice each, and a change to the steps here has no use
 # for that.
@@ -149,6 +152,11 @@ jobs:
       # cask, and `brew uninstall` takes the trust back (Library/Homebrew/cmd,
       # Homebrew 7.0.15).
       - name: brew fetch, every platform
+        env:
+          # One at a time: the four downloads share one link in brew's cache,
+          # <name>--<version>.tar.gz, and two at once can fail with "File
+          # exists" (run 52480784707).
+          HOMEBREW_DOWNLOAD_CONCURRENCY: "1"
         run: brew fetch --cask --os=all --arch=all "$CASK"
 
       - name: brew uninstall
