@@ -4,7 +4,7 @@ cask "prq" do
 
   on_macos do
     on_arm do
-      sha256 "36fe92354632266f571a4e3ff8ca79c4e2ab330a24a50db4dcab97df73bf63df"
+      sha256 "36fe92354633266f571a4e3ff8ca79c4e2ab330a24a50db4dcab97df73bf63df"
       url "https://github.com/akira-toriyama/prq/releases/download/v#{version}/prq_#{version}_darwin_arm64.tar.gz"
     end
     on_intel do

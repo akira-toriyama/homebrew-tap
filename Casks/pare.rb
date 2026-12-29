@@ -8,7 +8,7 @@ cask "pare" do
       url "https://github.com/akira-toriyama/pare/releases/download/v#{version}/pare_#{version}_darwin_arm64.tar.gz"
     end
     on_intel do
-      sha256 "5cde75e3580bd30d9618ef27efbde5b6e56c227ba683834683c84ce85f03cc63"
+      sha256 "5cde75e3580cd30d9618ef27efbde5b6e56c227ba683834683c84ce85f03cc63"
       url "https://github.com/akira-toriyama/pare/releases/download/v#{version}/pare_#{version}_darwin_amd64.tar.gz"
     end
   end
