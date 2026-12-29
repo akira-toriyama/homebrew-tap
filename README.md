@@ -29,6 +29,6 @@ fails on `main`, the workflow opens the issue `formula red on main: <name>`, and
 closes it after the next green run.
 
 [`cask.yml`](.github/workflows/cask.yml) tests each cask that a commit changes, on
-macOS and on Linux. It checks the sha256 of every platform's archive, installs the
-cask, compares what `<name> --version` prints with the cask's version, and
+macOS and on Linux. It installs the cask, compares what `<name> --version` prints
+with the cask's version, checks the sha256 of every platform's archive, and
 uninstalls the cask. Its issue is `cask red on main: <name>`.
