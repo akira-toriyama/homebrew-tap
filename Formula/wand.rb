@@ -8,8 +8,8 @@
 class Wand < Formula
   desc "macOS daemon for cursor-anchored mouse automation — cast + tome"
   homepage "https://github.com/akira-toriyama/wand"
-  url "https://github.com/akira-toriyama/wand/archive/refs/tags/v13.0.0.tar.gz"
-  sha256 "309a4593831c907580ded5f5336889e930c579e8f99a0c1785ee6758692c8e9a"
+  url "https://github.com/akira-toriyama/wand/archive/refs/tags/v14.0.0.tar.gz"
+  sha256 "59535b8002d344d916da27296a613069621215bbe91a6c9398b97a7cff5ac7ea"
   license "MIT"
   head "https://github.com/akira-toriyama/wand.git", branch: "main"
 
@@ -48,7 +48,7 @@ class Wand < Formula
 
     # Ship the signing script under share/: the user runs it once in a
     # terminal to create the persistent identity (the caveats).
-    pkgshare.install "setup-signing-cert.sh"
+    pkgshare.install "setup-signing-cert.sh", "app.vars" # the script reads app.vars beside it
     chmod 0755, pkgshare/"setup-signing-cert.sh"
 
     # Ad-hoc sign the bundle. The persistent "wand Local Signing"
